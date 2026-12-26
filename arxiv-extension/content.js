@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const { keyOf, termPattern, load, save, remove } = ReaderGlossary;
+  const { keyOf, termPattern, findEntry, load, save, remove } = ReaderGlossary;
   const BLOCK = ".ltx_para, .ltx_abstract, .ltx_caption, .ltx_title, .ltx_item, td, .ltx_p";
   const GAP = 8;
 
@@ -13,7 +13,6 @@
   let savedRanges = [];
   let anchor = null; // Range đang được dịch
   let requestId = 0;
-  const cache = new Map();
 
   // ---- Lấy chữ từ trang ----
 
@@ -98,6 +97,7 @@
     dd { margin: 0 0 6px; }
     dd:last-child { margin-bottom: 0; }
     .action { margin-top: 10px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; color: var(--accent); background: none; font-size: 14px; }
+    .action + .action { margin-left: 8px; }
     .models { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
     .models .action { margin: 0; padding: 2px 8px; font-size: 13px; }
     .status { color: var(--muted); }
@@ -149,9 +149,10 @@
     if (!reply?.model) return [];
     const row = el("div", "models");
     row.append(el("span", "", reply.model.name));
+    if (reply.cached) row.append(action("Dịch mới", () => translate(range, { model: reply.model.id, fresh: true })));
     if (reply.others.length) {
       row.append(el("span", "", "· Dịch lại bằng"));
-      for (const { id, name } of reply.others) row.append(action(name, () => translate(range, id)));
+      for (const { id, name } of reply.others) row.append(action(name, () => translate(range, { model: id })));
     }
     return [row];
   }
@@ -189,21 +190,23 @@
     show(...nodes, ...footer);
   }
 
+  // Nghĩa đã lưu trong sổ: không gọi API, trừ khi người đọc muốn nghĩa ở ngữ cảnh khác.
+  function showSaved(entry, range) {
+    hide();
+    anchor = range;
+    showTerm(entry, [action("Dịch theo ngữ cảnh này", () => translate(range))]);
+  }
+
   // Không truyền model thì dùng model đang chọn trong popup.
-  async function translate(range, model = null) {
+  async function translate(range, { model = null, fresh = false } = {}) {
     hide();
     anchor = range;
     const id = requestId;
     const selection = readSelection(range);
-    const cacheKey = (name) => JSON.stringify([name, selection.text, selection.before, selection.after]);
     show(el("p", "status", "Đang dịch…"));
     let reply;
     try {
-      reply = cache.get(cacheKey(model)) ?? (await chrome.runtime.sendMessage({ type: "translate", selection, model }));
-      if (!reply.error) {
-        cache.set(cacheKey(model), reply);
-        cache.set(cacheKey(reply.model.id), reply);
-      }
+      reply = await chrome.runtime.sendMessage({ type: "translate", selection, model, fresh });
     } catch {
       // Sau khi cập nhật extension, trang đang mở mất kết nối với phần nền.
       reply = { error: "Extension vừa được cập nhật. Hãy tải lại trang.", stale: true };
@@ -212,7 +215,7 @@
 
     const footer = modelRow(reply, range);
     if (reply.error) {
-      const retry = reply.stale ? [] : [action("Thử lại", () => translate(range, model))];
+      const retry = reply.stale ? [] : [action("Thử lại", () => translate(range, { model, fresh }))];
       show(el("p", "", reply.error), ...retry, ...footer);
     } else if (reply.result.kind === "passage") {
       showPassage(reply.result, footer);
@@ -249,8 +252,7 @@
     if (!position) return null;
     const range = savedRanges.find((item) => item.isPointInRange(position.offsetNode, position.offset));
     if (!range) return null;
-    const text = keyOf(range.toString());
-    const entry = glossary[text] ?? glossary[text.replace(/s$/, "")] ?? glossary[text.replace(/es$/, "")];
+    const entry = findEntry(glossary, range.toString());
     return entry && { entry, range };
   }
 
@@ -276,7 +278,11 @@
   }
 
   trigger.addEventListener("pointerdown", (event) => event.preventDefault()); // giữ phần bôi đen
-  trigger.addEventListener("click", () => translate(anchor));
+  trigger.addEventListener("click", () => {
+    const entry = findEntry(glossary, textOf(anchor));
+    if (entry) showSaved(entry, anchor);
+    else translate(anchor);
+  });
 
   document.addEventListener("pointerdown", (event) => {
     if (!inside(event)) hide();
@@ -293,15 +299,11 @@
   document.addEventListener("click", (event) => {
     if (inside(event) || !getSelection().isCollapsed || event.target.closest?.("a")) return;
     const saved = savedAt(event.clientX, event.clientY);
-    if (!saved) return;
-    hide();
-    anchor = saved.range;
-    showTerm(saved.entry);
+    if (saved) showSaved(saved.entry, saved.range);
   });
 
   chrome.storage.onChanged.addListener((changes) => {
     if (changes.glossary) refresh();
-    if (changes.model) cache.clear(); // bản dịch mặc định giờ đến từ model khác
   });
   refresh();
 })();

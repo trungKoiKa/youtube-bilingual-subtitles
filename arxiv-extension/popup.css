@@ -9,6 +9,10 @@ body {
   font: 14px/1.45 system-ui, sans-serif;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 h1 {
   margin: 16px 0 8px;
   font-size: 16px;
@@ -23,6 +27,12 @@ p {
   gap: 12px;
   align-items: center;
   justify-content: space-between;
+}
+
+#memory {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
 }
 
 select {

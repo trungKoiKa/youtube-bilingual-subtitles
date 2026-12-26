@@ -1,5 +1,5 @@
 // Giữ API key ở đây: trang web và content script không bao giờ nhận được key.
-importScripts("models.js");
+importScripts("models.js", "translations.js");
 
 const { MODELS, MAX_CHARS, findModel, parseEnv, kindOf, buildRequest, readResponse, errorText } = ReaderModels;
 
@@ -22,18 +22,28 @@ async function listModels() {
   return { models, selected: (ready.find((item) => item.id === model) ?? ready[0])?.id ?? null };
 }
 
-async function callModel(modelId, selection) {
+// Trả về { result, cached }. `fresh` buộc gọi lại model dù đã có bản dịch cũ.
+async function callModel(modelId, selection, url, fresh) {
   const { name, keyName } = findModel(modelId);
   const key = (await readEnv())[keyName];
   if (!key) throw new Error(`Chưa có ${keyName} trong file .env.`);
-  const { url, headers, body } = buildRequest(modelId, key, selection);
+  const request = buildRequest(modelId, key, selection);
+  const cacheKey = await ReaderTranslations.keyOf(request.body);
+  const known = fresh ? null : await ReaderTranslations.find(cacheKey);
+  const source = { text: selection.text, paper: selection.title, url, model: name };
+  // Không ghi nhớ được thì vẫn trả kết quả.
+  const remember = (result) => ReaderTranslations.remember(cacheKey, result, source).catch(() => {});
+  if (known) {
+    await remember(known); // đưa lên đầu lịch sử
+    return { result: known, cached: true };
+  }
 
   let response;
   try {
-    response = await fetch(url, {
+    response = await fetch(request.url, {
       method: "POST",
-      headers,
-      body: JSON.stringify(body),
+      headers: request.headers,
+      body: JSON.stringify(request.body),
       signal: AbortSignal.timeout(60000),
     });
   } catch (error) {
@@ -42,11 +52,13 @@ async function callModel(modelId, selection) {
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(errorText(modelId, response.status, data));
-  return readResponse(modelId, data, kindOf(selection.text));
+  const result = readResponse(modelId, data, kindOf(selection.text));
+  await remember(result);
+  return { result, cached: false };
 }
 
 // Dịch bằng model được yêu cầu, hoặc model đang chọn trong popup.
-async function translate({ selection, model }) {
+async function translate({ selection, model, fresh }, sender) {
   if (selection.text.length > MAX_CHARS) {
     throw new Error(`Phần bôi đen quá dài (tối đa ${MAX_CHARS} ký tự). Hãy chọn từng đoạn.`);
   }
@@ -59,16 +71,21 @@ async function translate({ selection, model }) {
     others: models.filter((item) => item.ready && item.id !== id),
   };
   try {
-    return { ...info, result: await callModel(id, selection) };
+    return { ...info, ...(await callModel(id, selection, sender.url.split("#")[0], fresh)) };
   } catch (error) {
     return { ...info, error: error.message }; // vẫn cho phép thử model khác
   }
 }
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
-  const jobs = { translate, models: listModels };
+  const jobs = {
+    translate,
+    models: listModels,
+    forget: async ({ keys }) => (await ReaderTranslations.forget(keys), {}),
+    clear: async () => (await ReaderTranslations.clear(), {}),
+  };
   const job = jobs[message.type];
   if (!job) return;
-  job(message).then(reply, (error) => reply({ error: error.message }));
+  job(message, sender).then(reply, (error) => reply({ error: error.message }));
   return true; // trả lời bất đồng bộ
 });

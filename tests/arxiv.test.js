@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { MODELS, parseEnv, kindOf, buildRequest, readResponse, errorText } = require("../arxiv-extension/models.js");
-const { termPattern } = require("../arxiv-extension/glossary.js");
+const { termPattern, findEntry } = require("../arxiv-extension/glossary.js");
 
 test("đọc .env có chú thích, dấu nháy và xuống dòng Windows", () => {
   const env = parseEnv('\ufeff# ghi chú\r\nANTHROPIC_API_KEY="abc=1" # key\r\nexport B = x # y\r\nC=\r\nD=# trống\r\n');
@@ -86,4 +86,68 @@ test("tìm từ đã lưu theo cả từ, không phân biệt hoa thường và 
   assert.deepEqual(find("self-attention layer", "attention", "self-attention"), ["self-attention"]);
   assert.deepEqual(find("C++ code", "C++"), ["C++"]);
   assert.equal(termPattern([]), null);
+});
+
+test("bôi đen từ đã lưu thì tìm thấy mục trong sổ", () => {
+  const glossary = { "beam search": 1, loss: 2, "et al.": 3 };
+  for (const text of ["Beam\n search", "beam searches", "(beam search),"]) assert.equal(findEntry(glossary, text), 1);
+  assert.equal(findEntry(glossary, "losses"), 2);
+  assert.equal(findEntry(glossary, "et al."), 3);
+  assert.equal(findEntry(glossary, "we use beam search"), null);
+  assert.equal(findEntry(glossary, "constructor"), null);
+});
+
+test("nhớ bản dịch, ghi cùng lúc không mất và bỏ bản cũ nhất khi đầy", async () => {
+  const { MAX_ENTRIES, keyOf, find, remember, forget, count, clear } = require("../arxiv-extension/translations.js");
+  let data = {};
+  const wait = () => new Promise((done) => setImmediate(done));
+  globalThis.chrome = {
+    storage: {
+      local: {
+        get: async (defaults) => (await wait(), { ...defaults, ...structuredClone(data) }),
+        set: async (items) => (await wait(), Object.assign(data, structuredClone(items))),
+      },
+    },
+  };
+  await Promise.all(Array.from({ length: MAX_ENTRIES + 1 }, (_, i) => remember(`k${i}`, { n: i }, {}, i)));
+  assert.equal(await count(), MAX_ENTRIES);
+  assert.equal(await find("k0"), null);
+  assert.deepEqual(await find("k1"), { n: 1 });
+  await Promise.all([forget(["k1", "k2"]), remember("new", { n: 0 }, {})]);
+  assert.equal(await count(), MAX_ENTRIES - 1);
+  await clear();
+  assert.equal(await count(), 0);
+
+  const body = (id, before) => buildRequest(id, "key", { text: "albeit", before }).body;
+  assert.equal(await keyOf(body(HAIKU, "a")), await keyOf(body(HAIKU, "a")));
+  assert.notEqual(await keyOf(body(HAIKU, "a")), await keyOf(body(HAIKU, "b")));
+  assert.notEqual(await keyOf(body(HAIKU, "a")), await keyOf(body(LUNA, "a")));
+  delete globalThis.chrome;
+});
+
+test("lịch sử gộp trùng, giữ nghĩa khác nhau, tìm không dấu và lọc", () => {
+  const { history } = require("../arxiv-extension/translations.js");
+  const term = (at, text, meaning, paper, model) => ({
+    at, text, paper, model, url: `https://arxiv.org/html/${paper}`,
+    result: { kind: "term", partOfSpeech: "danh từ", meaning, note: "" },
+  });
+  const data = {
+    a: term(1, "attention", "cơ chế chú ý", "A", "Haiku"),
+    b: term(2, "Attention", "Cơ chế chú ý", "B", "Luna"),
+    c: term(3, "attention", "sự chú ý", "B", "Haiku"),
+    d: { at: 4, text: "We do this.", paper: "A", url: "u", model: "Haiku", result: { kind: "passage", translation: "Điều này", phrases: [] } },
+    old: { at: 5, result: { kind: "term", meaning: "x" } },
+  };
+  const all = history(data);
+  assert.deepEqual(all.map((group) => group.text), ["We do this.", "attention"]);
+  assert.deepEqual(all[1].keys, ["c", "b", "a"]);
+  assert.deepEqual(all[1].variants.map((item) => item.models), [["Haiku"], ["Luna", "Haiku"]]);
+  assert.deepEqual(all[1].papers.map((item) => item.title), ["B", "A"]);
+  const texts = (filter) => history(data, filter).map((group) => group.text);
+  assert.deepEqual(texts({ query: "CO CHE" }), ["attention"]);
+  assert.deepEqual(texts({ query: "dieu" }), ["We do this."]);
+  assert.deepEqual(texts({ kind: "passage" }), ["We do this."]);
+  assert.deepEqual(texts({ paper: "B" }), ["attention"]);
+  assert.deepEqual(history(data, { paper: "A", kind: "term" })[0].keys, ["a"]);
+  assert.deepEqual(texts({ query: "không có" }), []);
 });

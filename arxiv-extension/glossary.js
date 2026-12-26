@@ -13,6 +13,16 @@
     return new RegExp(`(?<![\\p{L}\\p{N}])(?:${sources.join("|")})(?:e?s)?(?![\\p{L}\\p{N}])`, "giu");
   }
 
+  // Tìm mục đã lưu ứng với phần bôi đen, kể cả số nhiều hoặc dính dấu câu ở hai đầu.
+  function findEntry(glossary, text) {
+    const exact = keyOf(text);
+    const bare = exact.replace(/^[\s"'“‘(\[]+|[\s"'”’)\].,;:?!]+$/g, "");
+    for (const key of [exact, bare, bare.replace(/s$/, ""), bare.replace(/es$/, "")]) {
+      if (Object.hasOwn(glossary, key)) return glossary[key];
+    }
+    return null;
+  }
+
   async function load() {
     return (await chrome.storage.local.get({ glossary: {} })).glossary;
   }
@@ -29,7 +39,7 @@
     await chrome.storage.local.set({ glossary });
   }
 
-  const api = { keyOf, termPattern, load, save, remove };
+  const api = { keyOf, termPattern, findEntry, load, save, remove };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ReaderGlossary = api;
 })(globalThis);

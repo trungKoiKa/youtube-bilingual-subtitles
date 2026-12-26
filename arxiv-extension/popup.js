@@ -34,6 +34,18 @@ async function render() {
 
 render();
 
+async function renderMemory() {
+  const count = await ReaderTranslations.count();
+  byId("memory").hidden = count === 0;
+  byId("memoryCount").textContent = count;
+}
+
+byId("forget").addEventListener("click", async () => {
+  await chrome.runtime.sendMessage({ type: "clear" });
+  renderMemory();
+});
+renderMemory();
+
 const select = byId("model");
 select.addEventListener("change", () => chrome.storage.local.set({ model: select.value }));
 

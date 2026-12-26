@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Lịch sử dịch</title>
+    <link rel="icon" href="icons/32.png" />
+    <link rel="stylesheet" href="history.css" />
+  </head>
+  <body>
+    <h1>Lịch sử dịch</h1>
+    <form id="filters">
+      <label class="wide">Tìm kiếm <input type="search" id="query" placeholder="Tiếng Anh hoặc tiếng Việt" /></label>
+      <label>Paper <select id="paper"></select></label>
+      <label>Loại
+        <select id="kind">
+          <option value="">Tất cả</option>
+          <option value="term">Từ, cụm từ</option>
+          <option value="passage">Câu, đoạn</option>
+        </select>
+      </label>
+    </form>
+    <p id="status" role="status"></p>
+    <ul id="list"></ul>
+    <script src="glossary.js"></script>
+    <script src="translations.js"></script>
+    <script src="history.js"></script>
+  </body>
+</html>
