@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>Phụ đề song ngữ</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <h1>Phụ đề song ngữ</h1>
+    <label class="row"><span>Bật trên YouTube</span><input type="checkbox" id="enabled" /></label>
+    <fieldset id="options">
+      <label class="row"><span>Hiện tiếng Anh</span><input type="checkbox" id="showEnglish" /></label>
+      <label class="row"><span>Hiện tiếng Việt</span><input type="checkbox" id="showVietnamese" /></label>
+      <label class="row" for="scale"><span>Cỡ chữ</span><output id="scaleValue" for="scale"></output></label>
+      <input type="range" id="scale" min="60" max="180" step="10" />
+    </fieldset>
+    <script src="settings.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

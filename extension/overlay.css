@@ -1,0 +1,46 @@
+.bisub-overlay {
+  position: absolute;
+  inset: auto 0 72px;
+  z-index: 40;
+  container-type: inline-size;
+  pointer-events: none;
+  transition: bottom 0.15s;
+}
+
+/* Thanh điều khiển đang ẩn thì hạ phụ đề xuống. */
+.ytp-autohide > .bisub-overlay {
+  bottom: 24px;
+}
+
+.bisub-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 86%;
+  margin: 0 auto;
+  font-family: "YouTube Noto", Roboto, Arial, sans-serif;
+  font-size: calc(clamp(14px, 2.3cqw, 40px) * var(--bisub-scale, 1));
+  line-height: 1.35;
+  text-align: center;
+}
+
+.bisub-line {
+  padding: 0.1em 0.5em;
+  border-radius: 4px;
+  background: rgb(8 8 8 / 78%);
+  color: #fff;
+  text-wrap: balance;
+}
+
+.bisub-line:empty {
+  display: none;
+}
+
+.bisub-vi {
+  color: #ffe27a;
+}
+
+.bisub-active .ytp-caption-window-container {
+  display: none !important;
+}
