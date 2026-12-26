@@ -1,36 +1,38 @@
-# Phụ đề song ngữ Anh–Việt cho YouTube
+# YouTube Bilingual Subtitles (English–Vietnamese)
 
-Tiện ích Chrome hiện phụ đề tiếng Anh và tiếng Việt cùng lúc trên video YouTube. Miễn phí, không cần API key.
+A Chrome extension that shows English and Vietnamese subtitles together on YouTube videos. Free, with no API key required.
 
-- Ưu tiên phụ đề tiếng Việt do người dịch; nếu không có thì dùng bản dịch tự động của YouTube.
-- Ghép các mảnh phụ đề dịch tự động thành câu, để hai ngôn ngữ hiện và tắt cùng lúc.
-- Bật/tắt từng ngôn ngữ và chỉnh cỡ chữ.
+- Uses human-made Vietnamese subtitles when a video has them, and YouTube's automatic translation otherwise.
+- Joins fragments of machine-translated subtitles into sentences, so both languages appear and disappear together.
+- Lets you show or hide each language and change the text size.
 
-## Cài đặt
+The extension's interface is in Vietnamese.
 
-1. Tải repo này về máy.
-2. Mở `chrome://extensions` và bật **Developer mode**.
-3. Bấm **Load unpacked** rồi chọn thư mục `extension`.
-4. Tải lại trang YouTube và mở một video có phụ đề tiếng Anh.
+## Installation
 
-## Hạn chế
+1. Download or clone this repository.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and select the `extension` folder.
+4. Reload YouTube and open a video that has English subtitles.
 
-- Chỉ chạy với video có phụ đề tiếng Anh (do người viết hoặc tự động).
-- Chưa hỗ trợ Shorts và video nhúng ở trang khác. Chưa thử với livestream.
-- YouTube không có API chính thức cho việc này, nên tiện ích có thể hỏng khi trang thay đổi.
+## Limitations
 
-## Cấu trúc
+- Only works on videos with English subtitles, either human-made or auto-generated.
+- Shorts and videos embedded on other sites are not supported. Livestreams are untested.
+- YouTube has no official API for this, so the extension may break when the site changes.
 
-| File | Vai trò |
+## Project structure
+
+| File | Purpose |
 |---|---|
-| `extension/page.js` | Chạy trong trang YouTube, tải phụ đề |
-| `extension/captions.js` | Phân tích và ghép câu |
-| `extension/content.js` | Vẽ phụ đề và đồng bộ với video |
-| `extension/popup.*` | Cửa sổ cài đặt |
+| `extension/page.js` | Runs inside the YouTube page and loads the subtitles |
+| `extension/captions.js` | Parses subtitles and joins them into sentences |
+| `extension/content.js` | Draws the subtitles and keeps them in sync with the video |
+| `extension/popup.*` | Settings popup |
 
-## Kiểm thử
+## Tests
 
-Cần Node.js 18 trở lên:
+Requires Node.js 18 or later:
 
 ```
 node --test tests/captions.test.js
