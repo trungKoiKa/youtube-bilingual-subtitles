@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sổ thuật ngữ</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <label class="row" for="model"><span>Model dịch</span><select id="model"></select></label>
+    <p id="noKey" hidden>Chưa có API key. Tạo file <code>.env</code> từ <code>.env.example</code> rồi điền ít nhất một key.</p>
+    <h1>Sổ thuật ngữ</h1>
+    <p id="empty" hidden>Chưa lưu từ nào. Mở một paper trên arxiv.org/html, bôi đen một từ rồi bấm Dịch.</p>
+    <ul id="terms"></ul>
+    <script src="glossary.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

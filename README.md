@@ -8,6 +8,8 @@ A Chrome extension that shows English and Vietnamese subtitles together on YouTu
 
 The extension's interface is in Vietnamese.
 
+This repository also contains [arXiv Reader](arxiv-extension/README.md), an extension that explains selected text in arXiv HTML papers in Vietnamese.
+
 ## Installation
 
 1. Download or clone this repository.
