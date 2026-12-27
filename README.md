@@ -8,8 +8,6 @@ A Chrome extension that shows English and Vietnamese subtitles together on YouTu
 
 The extension's interface is in Vietnamese.
 
-> **Also in this repository:** [arXiv Reader](arxiv-extension/README.md), a separate extension that translates and explains selected text in arXiv HTML papers. It needs your own API key for Claude, OpenAI or Gemini.
-
 ## Installation
 
 1. Download or clone this repository.
@@ -31,7 +29,6 @@ The extension's interface is in Vietnamese.
 | `extension/captions.js` | Parses subtitles and joins them into sentences |
 | `extension/content.js` | Draws the subtitles and keeps them in sync with the video |
 | `extension/popup.*` | Settings popup |
-| `arxiv-extension/` | arXiv Reader, with its own [README](arxiv-extension/README.md) |
 
 ## Tests
 
